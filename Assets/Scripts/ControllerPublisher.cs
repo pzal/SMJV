@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using MessagePack;
-using Oculus.Interaction;
 using UnityEngine;
 
 namespace SMJV
@@ -8,7 +7,6 @@ namespace SMJV
     [RequireComponent(typeof(MujocoSceneReceiver))]
     public class ControllerPublisher : MonoBehaviour
     {
-        [SerializeField] private RayInteractor rightRayInteractor;
         [SerializeField] private Transform simRoot;
         [SerializeField] private InfoWindow infoWindow;
         [SerializeField, Range(MinMul, MaxMul)] private float translationMultiplier = 1.0f;
@@ -37,14 +35,10 @@ namespace SMJV
             if (infoWindow != null && infoWindow.IsVisible)
                 HandleDebugStick();
 
-            var rightHand = SampleHand(OVRInput.Controller.RTouch);
-            if (IsRightTriggerConsumedBySdk())
-                rightHand["index_trigger"] = 0f;
-
             var payload = new Dictionary<string, object>
             {
                 ["left"]  = SampleHand(OVRInput.Controller.LTouch),
-                ["right"] = rightHand,
+                ["right"] = SampleHand(OVRInput.Controller.RTouch),
             };
 
             var data = MessagePackSerializer.Serialize(payload,
@@ -52,16 +46,6 @@ namespace SMJV
             var envelope = new MujocoSceneReceiver.Envelope { type = "input", data = data };
             var bytes = MessagePackSerializer.Serialize(envelope);
             _receiver.TryBroadcast(bytes);
-        }
-
-        private bool IsRightTriggerConsumedBySdk()
-        {
-            if (rightRayInteractor != null)
-            {
-                var s = rightRayInteractor.State;
-                if (s == InteractorState.Hover || s == InteractorState.Select) return true;
-            }
-            return false;
         }
 
         private void HandleDebugStick()
